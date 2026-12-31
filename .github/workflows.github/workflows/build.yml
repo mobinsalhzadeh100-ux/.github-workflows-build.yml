@@ -1,0 +1,1442 @@
+mkdir -p app/src/main/java/app/vbboks app/src/main/res/values app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26 app/libs
+cat > gradle.properties <<'G1'
+android.useAndroidX=true
+org.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8
+android.nonTransitiveRClass=true
+G1
+cat > settings.gradle.kts <<'G2'
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "VBboks"
+include(":app")
+G2
+cat > build.gradle.kts <<'G3'
+plugins {
+    id("com.android.application") version "8.11.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.2.0" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.0" apply false
+}
+G3
+cat > app/build.gradle.kts <<'G4'
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+android {
+    namespace = "app.vbboks"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "app.vbboks"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+        ndk { abiFilters += "arm64-v8a" }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs += "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api"
+    }
+    buildFeatures { compose = true }
+    packaging { jniLibs { useLegacyPackaging = true } }
+    lint { abortOnError = false }
+}
+dependencies {
+    implementation(files("libs/libv2ray.aar"))
+    implementation(platform("androidx.compose:compose-bom:2025.06.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
+    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+}
+G4
+cat > app/src/main/AndroidManifest.xml <<'M1'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <application android:label="VB boks" android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.VBboks" android:supportsRtl="true" android:allowBackup="true">
+        <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="vpn"/>
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".VpnSvc" android:exported="true"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="specialUse">
+            <intent-filter><action android:name="android.net.VpnService"/></intent-filter>
+        </service>
+    </application>
+</manifest>
+M1
+cat > app/src/main/res/values/themes.xml <<'R1'
+<resources>
+    <style name="Theme.VBboks" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#050914</item>
+        <item name="android:statusBarColor">#050914</item>
+        <item name="android:navigationBarColor">#050914</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
+R1
+cat > app/src/main/res/values/colors.xml <<'R2'
+<resources><color name="ic_bg">#0A1230</color></resources>
+R2
+cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'R3'
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_bg"/>
+    <foreground android:drawable="@drawable/ic_fg"/>
+</adaptive-icon>
+R3
+cat > app/src/main/res/drawable/ic_fg.xml <<'R4'
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="34" android:startY="34" android:endX="78" android:endY="78" android:type="linear">
+                <item android:offset="0" android:color="#FF3D8BFF"/>
+                <item android:offset="0.6" android:color="#FF1B4FBF"/>
+                <item android:offset="1" android:color="#FF0A1F5C"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54,30a24,24 0,0 1,0 48M30,54h48M36,42c10,6 26,6 36,0M36,66c10,-6 26,-6 36,0"
+        android:strokeColor="#66EAF6FF" android:strokeWidth="1.6" android:fillColor="#00000000"/>
+    <path android:pathData="M40,48c4,-6 12,-7 16,-3c5,-2 10,1 9,6c-2,5 -9,6 -13,4c-6,3 -13,-1 -12,-7z"
+        android:fillColor="#CC35D07F"/>
+    <path android:pathData="M20,74a40,26 0,1 0,68 -40" android:strokeColor="#8867E8FF"
+        android:strokeWidth="2" android:fillColor="#00000000"/>
+    <path android:pathData="M86,26l8,8l-4,4l-8,-8z" android:fillColor="#FFEAF2FF"/>
+    <path android:pathData="M78,22l6,6l-3,3l-6,-6zM94,38l6,6l-3,3l-6,-6z" android:fillColor="#FF67E8FF"/>
+    <path android:pathData="M84,30l4,4" android:strokeColor="#FFFFC24B" android:strokeWidth="2.4"/>
+</vector>
+R4
+cat > app/src/main/res/drawable/ic_stat.xml <<'R5'
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12,12m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0M3,12h18M12,3a15,15 0,0 1,0 18M12,3a15,15 0,0 0,0 18"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:fillColor="#00000000"/>
+</vector>
+R5
+cat > app/src/main/java/app/vbboks/App.kt <<'KOT'
+package app.vbboks
+
+import android.Manifest
+import android.app.*
+import android.content.*
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.net.TrafficStats
+import android.net.VpnService
+import android.os.*
+import android.system.Os
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import com.journeyapps.barcodescanner.IntentIntegrator
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.lang.reflect.Modifier
+import java.lang.reflect.Proxy
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.URLDecoder
+import java.util.UUID
+import kotlin.math.*
+import kotlin.random.Random
+// == p1 ==
+data class Parsed(
+    val address: String, val port: Int, val user: String = "", val network: String = "tcp",
+    val security: String = "none", val sni: String = "", val fp: String = "", val alpn: String = "",
+    val path: String = "", val host: String = "", val service: String = "", val mode: String = "",
+    val flow: String = "", val pbk: String = "", val sid: String = "", val spx: String = "",
+    val header: String = "", val enc: String = "", val insecure: Boolean = false, val aid: Int = 0)
+
+data class Cfg(
+    val id: String, val name: String, val type: String, val raw: String,
+    val fav: Boolean = false, val added: Long = System.currentTimeMillis(), val used: Long = 0,
+    val ms: Long = -1, val p: Parsed, val full: String? = null)
+
+data class Prefs(val dns: String = "1.1.1.1", val mux: Boolean = false, val sniff: Boolean = true,
+    val insecure: Boolean = false, val sound: Boolean = true)
+
+object P {
+    private val U = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+    private fun d(s: String) = try { URLDecoder.decode(s, "UTF-8") } catch (e: Exception) { s }
+    private fun b64(s0: String): String {
+        var s = s0.trim().replace('-', '+').replace('_', '/').replace(Regex("\\s"), "")
+        while (s.length % 4 != 0) s += "="
+        return String(android.util.Base64.decode(s, android.util.Base64.DEFAULT), Charsets.UTF_8)
+    }
+    private fun hp(s: String): Pair<String, Int> {
+        val h: String; val ps: String
+        if (s.startsWith("[")) {
+            val c = s.indexOf(']'); require(c > 0) { "IPv6 ناقص" }
+            h = s.substring(1, c); ps = s.substring(c + 1).removePrefix(":")
+        } else {
+            val i = s.lastIndexOf(':'); require(i > 0) { "پورت مشخص نشده" }
+            h = s.substring(0, i); ps = s.substring(i + 1)
+        }
+        val n = ps.toIntOrNull() ?: throw IllegalArgumentException("پورت نامعتبر")
+        require(h.isNotEmpty() && n in 1..65535) { "آدرس یا پورت نامعتبر" }
+        return h to n
+    }
+    private fun uri(raw: String, sc: String): Cfg {
+        var rest = raw.substring(sc.length + 3); var rm = ""
+        val hi = rest.indexOf('#')
+        if (hi >= 0) { rm = d(rest.substring(hi + 1)).trim(); rest = rest.substring(0, hi) }
+        val q = HashMap<String, String>()
+        val qi = rest.indexOf('?')
+        if (qi >= 0) {
+            rest.substring(qi + 1).split('&').forEach { kv ->
+                val i = kv.indexOf('='); if (i > 0) q[d(kv.substring(0, i))] = d(kv.substring(i + 1))
+            }
+            rest = rest.substring(0, qi)
+        }
+        val at = rest.lastIndexOf('@'); require(at > 0) { "ساختار لینک $sc نامعتبر" }
+        val user = d(rest.substring(0, at)); val (a, pt) = hp(rest.substring(at + 1))
+        require(user.isNotEmpty()) { "شناسه یا رمز خالی است" }
+        if (sc != "trojan") require(U.matches(user)) { "UUID نامعتبر" }
+        fun g(k: String) = q[k] ?: ""
+        val net = g("type").ifEmpty { "tcp" }.lowercase()
+        val sec = g("security").ifEmpty { if (sc == "trojan") "tls" else "none" }.lowercase()
+        if (sec == "reality") require(g("pbk").isNotEmpty()) { "لینک Reality کلید pbk ندارد" }
+        val p = Parsed(a, pt, user, net, sec, g("sni").ifEmpty { g("peer") }, g("fp"), g("alpn"),
+            g("path"), g("host"), g("serviceName"), g("mode"), g("flow"), g("pbk"), g("sid"),
+            g("spx"), g("headerType"),
+            g("encryption").ifEmpty { if (sc == "vless") "none" else g("scy").ifEmpty { "auto" } },
+            g("allowInsecure") == "1" || g("allowInsecure") == "true")
+        return Cfg(UUID.randomUUID().toString(), rm.ifEmpty { sc.uppercase() + " · " + a }, sc, raw, p = p)
+    }
+    private fun vmess(raw: String): Cfg {
+        val body = raw.substring(8)
+        val j = try { JSONObject(b64(body)) } catch (e: Exception) {
+            try { JSONObject(body) } catch (e2: Exception) { throw IllegalArgumentException("VMess نامعتبر") }
+        }
+        val a = j.optString("add"); val id = j.optString("id")
+        require(a.isNotEmpty() && id.isNotEmpty()) { "فیلد add یا id نیست" }
+        val pt = j.optString("port").toIntOrNull() ?: throw IllegalArgumentException("پورت نامعتبر")
+        require(pt in 1..65535 && U.matches(id)) { "پورت یا UUID نامعتبر" }
+        val tls = j.optString("tls") == "tls"
+        val p = Parsed(a, pt, id, j.optString("net", "tcp").ifEmpty { "tcp" }.lowercase(),
+            if (tls) "tls" else "none", j.optString("sni").ifEmpty { j.optString("host") },
+            j.optString("fp"), j.optString("alpn"), j.optString("path"), j.optString("host"),
+            j.optString("path"), "", "", "", "", "", j.optString("type"),
+            j.optString("scy", "auto").ifEmpty { "auto" }, false, j.optInt("aid", 0))
+        return Cfg(UUID.randomUUID().toString(), j.optString("ps").trim().ifEmpty { "VMESS · $a" }, "vmess", raw, p = p)
+    }
+    private fun jsonCfg(raw: String): Cfg {
+        val j = try { JSONObject(raw) } catch (e: Exception) { throw IllegalArgumentException("JSON نامعتبر") }
+        val obs = j.optJSONArray("outbounds") ?: throw IllegalArgumentException("ساختار Xray نیست")
+        var ob: JSONObject? = null
+        for (i in 0 until obs.length()) {
+            val o = obs.getJSONObject(i)
+            if (o.optString("protocol") in setOf("vless", "vmess", "trojan", "shadowsocks")) { ob = o; break }
+        }
+        requireNotNull(ob) { "outbound پشتیبانی‌شده نیست" }
+        var a = "—"; var pt = 0
+        val st = ob.optJSONObject("settings")
+        val vn = st?.optJSONArray("vnext")?.optJSONObject(0)
+        val sv = st?.optJSONArray("servers")?.optJSONObject(0)
+        if (vn != null) { a = vn.optString("address"); pt = vn.optInt("port") }
+        else if (sv != null) { a = sv.optString("address"); pt = sv.optInt("port") }
+        val ss = ob.optJSONObject("streamSettings")
+        val p = Parsed(a, pt, network = ss?.optString("network", "tcp") ?: "tcp",
+            security = ss?.optString("security", "none") ?: "none",
+            sni = ss?.optJSONObject("tlsSettings")?.optString("serverName") ?: "")
+        return Cfg(UUID.randomUUID().toString(),
+            j.optString("remarks").ifEmpty { j.optString("ps") }.ifEmpty { "JSON · $a" },
+            "json", raw, p = p, full = raw)
+    }
+    fun parse(raw0: String): Cfg {
+        val raw = raw0.trim(); require(raw.isNotEmpty()) { "متن خالی" }
+        if (raw.startsWith("{")) return jsonCfg(raw)
+        val m = Regex("^(vless|vmess|trojan)://", RegexOption.IGNORE_CASE).find(raw)
+            ?: throw IllegalArgumentException("پروتکل پشتیبانی نمی‌شود")
+        val sc = m.groupValues[1].lowercase()
+        return if (sc == "vmess" && !raw.substring(8).contains("@")) vmess(raw) else uri(raw, sc)
+    }
+    fun many(t: String): List<Cfg> {
+        val ls = t.split(Regex("\\r?\\n")).map { it.trim() }.filter { it.isNotEmpty() }
+        if (ls.isEmpty()) return emptyList()
+        if (ls.size > 1 && ls.first().startsWith("{")) {
+            try { return listOf(parse(ls.joinToString("\n"))) } catch (e: Exception) {}
+        }
+        return ls.take(200).mapNotNull { try { parse(it) } catch (e: Exception) { null } }
+    }
+}
+
+object Store {
+    private lateinit var sp: SharedPreferences
+    fun init(c: Context) { if (!::sp.isInitialized) sp = c.applicationContext.getSharedPreferences("vb", 0) }
+    fun configs(): List<Cfg> = try {
+        val a = JSONArray(sp.getString("configs", "[]"))
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.getJSONObject(i)
+            try {
+                val pc = P.parse(o.getString("raw"))
+                pc.copy(id = o.optString("id").ifEmpty { UUID.randomUUID().toString() },
+                    name = o.optString("name").ifEmpty { pc.name }, fav = o.optBoolean("fav"),
+                    added = o.optLong("added", System.currentTimeMillis()), used = o.optLong("used"),
+                    ms = o.optLong("ms", -1))
+            } catch (e: Exception) { null }
+        }
+    } catch (e: Exception) { emptyList() }
+    fun selected(): String? = sp.getString("sel", "")?.ifEmpty { null }
+    fun prefs(): Prefs = try {
+        val o = JSONObject(sp.getString("prefs", "{}"))
+        Prefs(o.optString("dns", "1.1.1.1"), o.optBoolean("mux"), o.optBoolean("sniff", true),
+            o.optBoolean("insecure"), o.optBoolean("sound", true))
+    } catch (e: Exception) { Prefs() }
+    fun save(cs: List<Cfg>, sel: String?, p: Prefs) {
+        val a = JSONArray()
+        cs.forEach { c -> a.put(JSONObject().put("id", c.id).put("name", c.name).put("raw", c.raw)
+            .put("fav", c.fav).put("added", c.added).put("used", c.used).put("ms", c.ms)) }
+        sp.edit().putString("configs", a.toString()).putString("sel", sel ?: "")
+            .putString("prefs", JSONObject().put("dns", p.dns).put("mux", p.mux)
+                .put("sniff", p.sniff).put("insecure", p.insecure).put("sound", p.sound).toString()).apply()
+    }
+}
+// == p2 ==
+object X {
+    private val PRIV = listOf("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8",
+        "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10")
+    fun outbound(c: Cfg, s: Prefs): JSONObject {
+        if (c.full != null) {
+            val obs = JSONObject(c.full).getJSONArray("outbounds")
+            for (i in 0 until obs.length()) {
+                val o = obs.getJSONObject(i)
+                if (o.optString("protocol") in setOf("vless", "vmess", "trojan", "shadowsocks")) {
+                    o.put("tag", "proxy"); return o
+                }
+            }
+            throw IllegalArgumentException("outbound پیدا نشد")
+        }
+        val p = c.p
+        val settings = JSONObject()
+        val srv = JSONObject().put("address", p.address).put("port", p.port)
+        when (c.type) {
+            "vless" -> {
+                val u = JSONObject().put("id", p.user).put("encryption", p.enc.ifEmpty { "none" }).put("level", 0)
+                if (p.flow.isNotEmpty()) u.put("flow", p.flow)
+                settings.put("vnext", JSONArray().put(srv.put("users", JSONArray().put(u))))
+            }
+            "vmess" -> {
+                val u = JSONObject().put("id", p.user).put("alterId", p.aid)
+                    .put("security", p.enc.ifEmpty { "auto" }).put("level", 0)
+                settings.put("vnext", JSONArray().put(srv.put("users", JSONArray().put(u))))
+            }
+            else -> settings.put("servers", JSONArray().put(srv.put("password", p.user).put("level", 0)))
+        }
+        val stream = JSONObject().put("network", p.network).put("security", p.security)
+        when (p.network) {
+            "ws" -> stream.put("wsSettings", JSONObject().put("path", p.path.ifEmpty { "/" })
+                .put("headers", JSONObject().apply { if (p.host.isNotEmpty()) put("Host", p.host) }))
+            "grpc" -> stream.put("grpcSettings", JSONObject().put("serviceName", p.service).put("multiMode", p.mode == "multi"))
+            "h2", "http" -> stream.put("httpSettings", JSONObject().put("path", p.path.ifEmpty { "/" })
+                .put("host", JSONArray().apply { if (p.host.isNotEmpty()) put(p.host) }))
+            "httpupgrade" -> stream.put("httpupgradeSettings", JSONObject().put("path", p.path.ifEmpty { "/" }).put("host", p.host))
+            "tcp" -> if (p.header == "http") stream.put("tcpSettings", JSONObject().put("header", JSONObject()
+                .put("type", "http").put("request", JSONObject().put("path", JSONArray().put(p.path.ifEmpty { "/" }))
+                    .put("headers", JSONObject().apply { if (p.host.isNotEmpty()) put("Host", JSONArray().put(p.host)) }))))
+        }
+        when (p.security) {
+            "tls" -> {
+                val t = JSONObject().put("serverName", p.sni.ifEmpty { p.address })
+                    .put("allowInsecure", s.insecure || p.insecure).put("fingerprint", p.fp.ifEmpty { "chrome" })
+                if (p.alpn.isNotEmpty()) t.put("alpn", JSONArray().apply {
+                    p.alpn.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { put(it) } })
+                stream.put("tlsSettings", t)
+            }
+            "reality" -> stream.put("realitySettings", JSONObject().put("serverName", p.sni.ifEmpty { p.address })
+                .put("fingerprint", p.fp.ifEmpty { "chrome" }).put("publicKey", p.pbk)
+                .put("shortId", p.sid).put("spiderX", p.spx))
+        }
+        val ob = JSONObject().put("protocol", c.type).put("settings", settings)
+            .put("streamSettings", stream).put("tag", "proxy")
+        if (s.mux && !p.flow.contains("vision")) ob.put("mux", JSONObject().put("enabled", true).put("concurrency", 8))
+        return ob
+    }
+    fun full(c: Cfg, s: Prefs): String {
+        val root = JSONObject()
+        root.put("log", JSONObject().put("loglevel", "warning"))
+        root.put("stats", JSONObject())
+        root.put("policy", JSONObject().put("system", JSONObject()
+            .put("statsOutboundUplink", true).put("statsOutboundDownlink", true)))
+        root.put("dns", JSONObject().put("servers", JSONArray().put(if (s.dns == "system") "localhost" else s.dns)))
+        val tun = JSONObject().put("tag", "tun-in").put("protocol", "tun")
+            .put("settings", JSONObject().put("name", "xray0").put("mtu", 1500))
+        if (s.sniff) tun.put("sniffing", JSONObject().put("enabled", true)
+            .put("destOverride", JSONArray().put("http").put("tls").put("quic")))
+        root.put("inbounds", JSONArray().put(tun))
+        root.put("routing", JSONObject().put("domainStrategy", "IPIfNonMatch").put("rules", JSONArray()
+            .put(JSONObject().put("type", "field").put("port", "53").put("outboundTag", "dns-out"))
+            .put(JSONObject().put("type", "field").put("ip", JSONArray().apply { PRIV.forEach { put(it) } })
+                .put("outboundTag", "direct"))))
+        val obs = JSONArray().put(outbound(c, s))
+            .put(JSONObject().put("protocol", "freedom").put("tag", "direct"))
+            .put(JSONObject().put("protocol", "blackhole").put("tag", "block"))
+            .put(JSONObject().put("protocol", "dns").put("tag", "dns-out"))
+        root.put("outbounds", obs)
+        return root.toString()
+    }
+    fun probe(c: Cfg, s: Prefs): String = JSONObject()
+        .put("log", JSONObject().put("loglevel", "none"))
+        .put("inbounds", JSONArray())
+        .put("dns", JSONObject().put("servers", JSONArray().put("1.1.1.1")))
+        .put("outbounds", JSONArray().put(outbound(c, s))).toString()
+}
+
+object E {
+    enum class St { IDLE, CONNECTING, CONNECTED, STOPPING, ERROR }
+    val state = MutableStateFlow(St.IDLE)
+    val name = MutableStateFlow("")
+    val since = MutableStateFlow(0L)
+    val up = MutableStateFlow(0L); val down = MutableStateFlow(0L)
+    val upR = MutableStateFlow(0L); val downR = MutableStateFlow(0L)
+    val err = MutableStateFlow("")
+    val logs = MutableStateFlow<List<String>>(emptyList())
+    fun log(s: String) { logs.value = (logs.value + s).takeLast(160) }
+}
+
+object Sfx {
+    var on = true
+    private var tg: ToneGenerator? = null
+    fun play(k: String) {
+        if (!on) return
+        try {
+            if (tg == null) tg = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+            tg?.startTone(when (k) {
+                "ok" -> ToneGenerator.TONE_PROP_ACK
+                "off" -> ToneGenerator.TONE_PROP_NACK
+                "err" -> ToneGenerator.TONE_SUP_ERROR
+                else -> ToneGenerator.TONE_PROP_BEEP
+            }, 150)
+        } catch (t: Throwable) {}
+    }
+}
+
+object Core {
+    private var cls: Class<*>? = null
+    private var ctrl: Any? = null
+    var version = "—"; private set
+    val ok get() = cls != null
+    fun detect() {
+        if (cls != null) return
+        try {
+            cls = Class.forName("libv2ray.Libv2ray")
+            version = (m("checkVersionX")?.invoke(null) as? String) ?: "Xray-core"
+            E.log("core: $version")
+        } catch (t: Throwable) { cls = null; E.log("core not found: ${t.message}") }
+    }
+    private fun m(n: String) = cls?.methods?.firstOrNull {
+        it.name.equals(n, true) && Modifier.isStatic(it.modifiers) }
+    private fun args(ts: Array<Class<*>>, ctx: Context?, s: String): Array<Any?> =
+        ts.mapIndexed { i, t -> when {
+            t == String::class.java -> if (i == 0) s else ""
+            t == ByteArray::class.java -> s.toByteArray()
+            ctx != null && t.isAssignableFrom(ctx.javaClass) -> ctx
+            t == java.lang.Boolean.TYPE -> false
+            t == java.lang.Long.TYPE -> 0L
+            t == java.lang.Integer.TYPE -> 0
+            t.isInterface -> Proxy.newProxyInstance(t.classLoader, arrayOf(t)) { _, mm, a ->
+                a?.filterIsInstance<String>()?.forEach { E.log(it) }
+                when (mm.returnType) {
+                    java.lang.Long.TYPE -> 0L
+                    java.lang.Integer.TYPE -> 0
+                    java.lang.Boolean.TYPE -> false
+                    else -> null
+                }
+            }
+            else -> null
+        } }.toTypedArray()
+    fun start(ctx: Context, json: String) {
+        val c = cls ?: throw IllegalStateException("هستهٔ Xray در این بیلد نیست")
+        m("initCoreEnv")?.let { it.invoke(null, *args(it.parameterTypes, ctx, ctx.filesDir.absolutePath)) }
+        val nc = m("newCoreController") ?: throw IllegalStateException("newCoreController نیست")
+        ctrl = nc.invoke(null, *args(nc.parameterTypes, ctx, ""))
+        val sl = ctrl!!.javaClass.methods.first { it.name.equals("startLoop", true) }
+        try { sl.invoke(ctrl, *args(sl.parameterTypes, null, json)) }
+        catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException ?: e }
+        E.log("Xray started")
+    }
+    fun stop() {
+        try { ctrl?.javaClass?.methods?.firstOrNull { it.name.equals("stopLoop", true) }?.invoke(ctrl) }
+        catch (t: Throwable) {}
+        ctrl = null
+    }
+    fun stats(): LongArray? {
+        val c = ctrl ?: return null
+        val mm = c.javaClass.methods.firstOrNull { it.name.equals("queryStats", true) } ?: return null
+        fun q(p: String): Long = try {
+            mm.invoke(c, p, false)?.toString()?.trim()?.toLongOrNull() ?: 0L
+        } catch (t: Throwable) { 0L }
+        return longArrayOf(q("outbound>>>proxy>>>traffic>>>uplink"), q("outbound>>>proxy>>>traffic>>>downlink"))
+    }
+    fun delay(json: String): Long {
+        val mm = m("measureOutboundDelay") ?: return -1
+        return try {
+            (mm.invoke(null, json, "https://www.gstatic.com/generate_204") as? Number)?.toLong() ?: -1
+        } catch (t: Throwable) { -1 }
+    }
+}
+// == p3 ==
+class VpnSvc : VpnService() {
+    companion object { const val START = "app.vbboks.START"; const val STOP = "app.vbboks.STOP" }
+    private var tun: ParcelFileDescriptor? = null
+    private var job: Job? = null
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    override fun onCreate() {
+        super.onCreate(); Store.init(this); Core.detect()
+        getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel("vb", "VB boks VPN", NotificationManager.IMPORTANCE_LOW))
+    }
+    override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
+        if (i?.action == STOP) { shut(); return START_NOT_STICKY }
+        val sel = Store.selected()
+        val c = Store.configs().find { it.id == sel } ?: run { stopSelf(); return START_NOT_STICKY }
+        val json = try { X.full(c, Store.prefs()) } catch (e: Exception) {
+            E.err.value = e.message ?: "config"; E.state.value = E.St.ERROR; stopSelf(); return START_NOT_STICKY }
+        fg(c.name, "در حال اتصال…")
+        E.state.value = E.St.CONNECTING; E.name.value = c.name; E.err.value = ""
+        scope.launch { boot(json, c.name) }
+        return START_NOT_STICKY
+    }
+    private fun boot(json: String, name: String) {
+        try {
+            val b = Builder().setSession("VB boks").setMtu(1500)
+                .addAddress("172.19.0.2", 30).addRoute("0.0.0.0", 0).addDnsServer("1.1.1.1")
+            runCatching { b.addDisallowedApplication(packageName) }
+            tun = b.establish() ?: throw IllegalStateException("TUN ناموفق")
+            Os.setenv("XRAY_TUN_FD", tun!!.fd.toString(), true)
+            E.log("TUN fd=${tun!!.fd}")
+            Core.start(this, json)
+            E.up.value = 0; E.down.value = 0; E.upR.value = 0; E.downR.value = 0
+            E.since.value = System.currentTimeMillis()
+            E.state.value = E.St.CONNECTED
+            E.log("Connected: $name")
+            fg(name, "متصل ✓")
+            loop()
+        } catch (t: Throwable) {
+            E.err.value = t.message ?: "خطای ناشناخته"
+            E.log("ERROR: ${t.message}")
+            E.state.value = E.St.ERROR
+            shut(true)
+        }
+    }
+    private fun loop() {
+        job?.cancel()
+        job = scope.launch {
+            var lu = 0L; var ld = 0L
+            val uid = applicationInfo.uid
+            var bu = TrafficStats.getUidTxBytes(uid); var bd = TrafficStats.getUidRxBytes(uid)
+            while (isActive) {
+                delay(1000)
+                val s = Core.stats()
+                if (s != null && (s[0] > 0 || s[1] > 0)) {
+                    E.upR.value = max(0, s[0] - lu); E.downR.value = max(0, s[1] - ld)
+                    E.up.value = s[0]; E.down.value = s[1]; lu = s[0]; ld = s[1]
+                } else {
+                    val u = TrafficStats.getUidTxBytes(uid); val d = TrafficStats.getUidRxBytes(uid)
+                    if (u >= 0 && bu >= 0 && d >= 0 && bd >= 0) {
+                        E.upR.value = max(0, u - bu); E.downR.value = max(0, d - bd)
+                        E.up.value += E.upR.value; E.down.value += E.downR.value
+                    }
+                    bu = u; bd = d
+                }
+            }
+        }
+    }
+    private fun fg(name: String, st: String) {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, VpnSvc::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(this, "vb").setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle("VB boks — $name").setContentText(st).setOngoing(true)
+            .setContentIntent(open).addAction(R.drawable.ic_stat, "قطع اتصال", stop).build()
+        if (Build.VERSION.SDK_INT >= 34) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(7, n)
+    }
+    private fun shut(err: Boolean = false) {
+        job?.cancel(); job = null
+        Core.stop()
+        try { tun?.close() } catch (t: Throwable) {}
+        tun = null
+        try { Os.unsetenv("XRAY_TUN_FD") } catch (t: Throwable) {}
+        if (!err && E.state.value != E.St.ERROR) E.state.value = E.St.IDLE
+        E.upR.value = 0; E.downR.value = 0
+        E.log("Disconnected")
+        stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+    }
+    override fun onRevoke() { shut() }
+    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+}
+
+data class Ev(val m: String, val undo: Boolean = false)
+
+class VM(app: Application) : AndroidViewModel(app) {
+    val configs = MutableStateFlow<List<Cfg>>(emptyList())
+    val sel = MutableStateFlow<String?>(null)
+    val prefs = MutableStateFlow(Prefs())
+    val tab = MutableStateFlow(0)
+    val query = MutableStateFlow("")
+    val filter = MutableStateFlow("all")
+    val sort = MutableStateFlow(0)
+    val events = MutableSharedFlow<Ev>(extraBufferCapacity = 8)
+    private var removed: List<Pair<Int, Cfg>> = emptyList()
+    init {
+        Store.init(app)
+        configs.value = Store.configs()
+        sel.value = Store.selected()?.takeIf { id -> configs.value.any { it.id == id } } ?: configs.value.firstOrNull()?.id
+        prefs.value = Store.prefs(); Sfx.on = prefs.value.sound; Core.detect()
+    }
+    fun say(m: String, u: Boolean = false) { events.tryEmit(Ev(m, u)) }
+    fun save() = Store.save(configs.value, sel.value, prefs.value)
+    fun up(c: Cfg) { configs.value = configs.value.map { if (it.id == c.id) c else it } }
+    fun visible(): List<Cfg> {
+        var a = configs.value
+        val q = query.value.trim().lowercase()
+        if (filter.value != "all") a = a.filter { it.type == filter.value }
+        if (q.isNotEmpty()) a = a.filter { (it.name + it.p.address + it.type).lowercase().contains(q) }
+        return when (sort.value) {
+            1 -> a.sortedByDescending { it.added }
+            2 -> a.sortedBy { it.name }
+            3 -> a.sortedBy { if (it.ms < 0) Long.MAX_VALUE else it.ms }
+            else -> a
+        }
+    }
+    fun select(id: String) {
+        if (E.state.value == E.St.CONNECTED || E.state.value == E.St.CONNECTING) { say("اول اتصال را قطع کن"); return }
+        sel.value = id; configs.value.find { it.id == id }?.let { up(it.copy(used = System.currentTimeMillis())) }
+        save(); Sfx.play("tick")
+    }
+    fun fav(id: String) { configs.value.find { it.id == id }?.let { up(it.copy(fav = !it.fav)); save() } }
+    fun del(c: Cfg) {
+        if ((E.state.value == E.St.CONNECTED || E.state.value == E.St.CONNECTING) && E.name.value == c.name) {
+            say("کانفیگ فعال است؛ اول قطع کن"); return }
+        val i = configs.value.indexOfFirst { it.id == c.id }; if (i < 0) return
+        removed = listOf(i to c)
+        configs.value = configs.value.filter { it.id != c.id }
+        if (sel.value == c.id) sel.value = configs.value.firstOrNull()?.id
+        save(); say("«${c.name}» حذف شد", true)
+    }
+    fun clear() {
+        removed = configs.value.mapIndexed { i, c -> i to c }
+        configs.value = emptyList(); sel.value = null; save(); say("همه پاک شد", true)
+    }
+    fun undo() {
+        if (removed.isEmpty()) return
+        val a = configs.value.toMutableList()
+        removed.forEach { (i, c) -> a.add(min(i, a.size), c) }
+        configs.value = a
+        if (sel.value == null) sel.value = a.firstOrNull()?.id
+        removed = emptyList(); save(); say("بازگردانده شد")
+    }
+    fun import(t: String): Int {
+        val ex = configs.value.map { it.raw.trim() }.toSet()
+        val news = P.many(t).filter { it.raw.trim() !in ex }
+        if (news.isEmpty()) { say("کانفیگ معتبرِ جدیدی پیدا نشد"); return 0 }
+        configs.value = news + configs.value
+        if (sel.value == null) sel.value = news[0].id
+        save(); Sfx.play("ok"); say("${news.size} کانفیگ افزوده شد ✓")
+        return news.size
+    }
+    private fun ping(p: Parsed): Long = try {
+        val s = Socket(); val t0 = SystemClock.elapsedRealtime()
+        s.connect(InetSocketAddress(p.address, p.port), 4000)
+        val dt = SystemClock.elapsedRealtime() - t0; s.close(); dt
+    } catch (e: Exception) { -2 }
+    fun test(id: String) {
+        val c = configs.value.find { it.id == id } ?: return
+        if (c.ms == -3L) return
+        up(c.copy(ms = -3))
+        viewModelScope.launch(Dispatchers.IO) {
+            var ms = Core.delay(X.probe(c, prefs.value))
+            if (ms < 0) ms = ping(c.p)
+            up(c.copy(ms = ms)); save()
+        }
+    }
+    fun testAll() {
+        val ids = visible().map { it.id }
+        viewModelScope.launch(Dispatchers.IO) {
+            ids.forEach { id ->
+                val c = configs.value.find { it.id == id } ?: return@forEach
+                up(c.copy(ms = -3))
+                var ms = Core.delay(X.probe(c, prefs.value))
+                if (ms < 0) ms = ping(c.p)
+                up(c.copy(ms = ms))
+            }
+            save(); say("تست همه تمام شد ✓")
+        }
+    }
+    fun setPrefs(p: Prefs) { prefs.value = p; Sfx.on = p.sound; save() }
+    fun backup(): String {
+        val a = JSONArray()
+        configs.value.forEach { a.put(JSONObject().put("name", it.name).put("raw", it.raw).put("fav", it.fav)) }
+        return JSONObject().put("app", "VB boks").put("configs", a).toString(2)
+    }
+}
+// == p4 ==
+class MainActivity : ComponentActivity() {
+    private lateinit var vm: VM
+    private val prep = registerForActivityResult(StartActivityForResult()) { r ->
+        if (r.resultCode == RESULT_OK) notif() else vm.say("اجازهٔ VPN داده نشد") }
+    private val notifP = registerForActivityResult(RequestPermission()) { go() }
+    private val scan = registerForActivityResult(StartActivityForResult()) { r ->
+        r.data?.getStringExtra("SCAN_RESULT")?.let { vm.import(it) } }
+    private val openDoc = registerForActivityResult(OpenDocument()) { u ->
+        u ?: return@registerForActivityResult
+        try {
+            val t = contentResolver.openInputStream(u)?.bufferedReader()?.use { it.readText() } ?: ""
+            val j = runCatching { JSONObject(t) }.getOrNull()
+            if (j != null && j.optJSONArray("configs") != null) {
+                val a = j.getJSONArray("configs"); var n = 0
+                for (i in 0 until a.length()) n += vm.import(a.getJSONObject(i).getString("raw"))
+                if (n == 0) vm.say("چیزی برای بازیابی نبود")
+            } else vm.import(t)
+        } catch (e: Exception) { vm.say("خواندن فایل ناموفق") }
+    }
+    private val createDoc = registerForActivityResult(CreateDocument("application/json")) { u ->
+        u ?: return@registerForActivityResult
+        try {
+            contentResolver.openOutputStream(u)?.use { it.write(vm.backup().toByteArray()) }
+            vm.say("پشتیبان ذخیره شد ✓")
+        } catch (e: Exception) { vm.say("ذخیره ناموفق") }
+    }
+    override fun onCreate(s: Bundle?) {
+        super.onCreate(s); enableEdgeToEdge(); Store.init(this); Core.detect()
+        setContent {
+            vm = viewModel()
+            Root(vm,
+                connect = { connect() },
+                qr = { scan.launch(IntentIntegrator(this).setBeepEnabled(false)
+                    .setOrientationLocked(false).setPrompt("QR کانفیگ را داخل کادر بگیر").createScanIntent()) },
+                file = { openDoc.launch(arrayOf("text/plain", "application/json")) },
+                export = { createDoc.launch("vbboks-backup.json") },
+                share = { t -> startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND)
+                    .setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "اشتراک")) })
+        }
+    }
+    private fun connect() {
+        val st = E.state.value
+        if (st == E.St.CONNECTED || st == E.St.CONNECTING || st == E.St.STOPPING) {
+            Sfx.play("off"); E.state.value = E.St.STOPPING
+            startService(Intent(this, VpnSvc::class.java).setAction(VpnSvc.STOP)); return
+        }
+        val c = vm.configs.value.find { it.id == vm.sel.value }
+        if (c == null) { vm.say("اول یک کانفیگ انتخاب کن"); vm.tab.value = 1; return }
+        if (!Core.ok) { vm.say("هستهٔ Xray پیدا نشد"); return }
+        vm.up(c.copy(used = System.currentTimeMillis())); vm.save()
+        val p = VpnService.prepare(this)
+        if (p != null) prep.launch(p) else notif()
+    }
+    private fun notif() {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
+                Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            notifP.launch(Manifest.permission.POST_NOTIFICATIONS) else go()
+    }
+    private fun go() {
+        Sfx.play("ok")
+        ContextCompat.startForegroundService(this, Intent(this, VpnSvc::class.java).setAction(VpnSvc.START))
+    }
+}
+
+object C {
+    val Bg = Color(0xFF050914); val Surf = Color(0xFF0B142E); val Line = Color(0xFF1E2C52)
+    val Text = Color(0xFFE9F0FF); val Mut = Color(0xFF8FA0C4)
+    val Blue = Color(0xFF3D8BFF); val Violet = Color(0xFF8B5CF6); val Cyan = Color(0xFF35E0FF)
+    val Green = Color(0xFF3DFFB0); val Amber = Color(0xFFFFC24B); val Red = Color(0xFFFF5470)
+    val Pink = Color(0xFFFF4FD8)
+}
+fun bytes(b0: Long): String {
+    var b = b0.toDouble(); val u = listOf("B", "KB", "MB", "GB"); var i = 0
+    while (b >= 1024 && i < 3) { b /= 1024; i++ }
+    return (if (i == 0) b.toLong().toString() else String.format("%.1f", b)) + " " + u[i]
+}
+fun clock(ms: Long): String {
+    val s = max(0, ms / 1000)
+    return (if (s / 3600 > 0) "${s / 3600}:" else "") + String.format("%02d:%02d", (s % 3600) / 60, s % 60)
+}
+fun pcol(t: String) = when (t) { "vless" -> C.Blue; "vmess" -> C.Violet; "trojan" -> C.Amber; else -> C.Cyan }
+fun ptag(t: String) = when (t) { "vless" -> "VLS"; "vmess" -> "VMS"; "trojan" -> "TRJ"; else -> "JSN" }
+fun qrBmp(t: String): Bitmap? = try {
+    val m = QRCodeWriter().encode(t, BarcodeFormat.QR_CODE, 460, 460)
+    val b = Bitmap.createBitmap(460, 460, Bitmap.Config.ARGB_8888)
+    for (x in 0 until 460) for (y in 0 until 460)
+        b.setPixel(x, y, if (m[x, y]) 0xFF0B1020.toInt() else 0xFFFFFFFF.toInt())
+    b
+} catch (e: Exception) { null }
+
+@Composable
+fun Root(vm: VM, connect: () -> Unit, qr: () -> Unit, file: () -> Unit, export: () -> Unit, share: (String) -> Unit) {
+    val cs by vm.configs.collectAsState(); val sel by vm.sel.collectAsState()
+    val pf by vm.prefs.collectAsState(); val tab by vm.tab.collectAsState()
+    val st by E.state.collectAsState()
+    val ctx = LocalContext.current
+    val host = remember { SnackbarHostState() }
+    var add by remember { mutableStateOf(false) }
+    var pre by remember { mutableStateOf("") }
+    var det by remember { mutableStateOf<Cfg?>(null) }
+    var qrc by remember { mutableStateOf<Cfg?>(null) }
+    var logs by remember { mutableStateOf(false) }
+    var clr by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        vm.events.collect { e ->
+            val r = host.showSnackbar(e.m, if (e.undo) "بازگردانی" else null,
+                duration = if (e.undo) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) vm.undo()
+        }
+    }
+    LaunchedEffect(st) {
+        if (st == E.St.CONNECTED) Sfx.play("ok") else if (st == E.St.ERROR) Sfx.play("err")
+    }
+    fun copy(t: String) {
+        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("VB", t))
+        vm.say("کپی شد ✓")
+    }
+    fun paste(): String? = ctx.getSystemService(ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.text?.toString()
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        MaterialTheme(colorScheme = darkColorScheme(primary = C.Cyan, secondary = C.Violet,
+            background = C.Bg, surface = C.Surf, onBackground = C.Text, onSurface = C.Text, error = C.Red)) {
+            Box(Modifier.fillMaxSize().background(C.Bg)) {
+                Sky()
+                Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                    Top(pf.sound, st) { vm.setPrefs(pf.copy(sound = !pf.sound)) }
+                    Box(Modifier.weight(1f)) {
+                        when (tab) {
+                            0 -> Home(vm, cs, sel, st, connect,
+                                { val t = paste()
+                                  if (t != null && (t.contains("://") || t.trim().startsWith("{"))) vm.import(t)
+                                  else { pre = t ?: ""; add = true } }, qr, file)
+                            1 -> Servers(vm, cs, sel, { pre = ""; add = true }, { det = it },
+                                { copy(it.raw) }, { qrc = it }, { vm.del(it) })
+                            else -> Settings(vm, pf, export, file, { logs = true }, { clr = true })
+                        }
+                    }
+                    SnackbarHost(host) { d -> Snackbar(snackbarData = d, containerColor = C.Surf,
+                        contentColor = C.Text, actionColor = C.Cyan, modifier = Modifier.padding(horizontal = 12.dp)) }
+                    Nav(tab) { vm.tab.value = it }
+                }
+            }
+            if (add) AddSheet(vm, pre, { add = false; qr() }, file, { paste() }) { add = false }
+            det?.let { c -> Detail(c, pf, { copy(c.raw) }, { det = null; qrc = c },
+                { share(X.full(c, pf)) }) { det = null } }
+            qrc?.let { c -> QrDlg(c, { copy(c.raw) }) { qrc = null } }
+            if (logs) LogDlg { logs = false }
+            if (clr) AlertDialog(onDismissRequest = { clr = false }, containerColor = C.Surf,
+                titleContentColor = C.Text, textContentColor = C.Mut,
+                title = { Text("پاک کردن همه؟") }, text = { Text("${cs.size} کانفیگ حذف می‌شود.") },
+                confirmButton = { TextButton(onClick = { vm.clear(); clr = false }) { Text("پاک کن", color = C.Red) } },
+                dismissButton = { TextButton(onClick = { clr = false }) { Text("انصراف", color = C.Mut) } })
+        }
+    }
+}
+// == p5 ==
+@Composable
+fun Top(sound: Boolean, st: E.St, onSound: () -> Unit) {
+    val col = when (st) { E.St.CONNECTED -> C.Green; E.St.CONNECTING, E.St.STOPPING -> C.Amber
+        E.St.ERROR -> C.Red; else -> C.Mut }
+    val txt = when (st) { E.St.CONNECTED -> "VPN فعال"; E.St.CONNECTING -> "اتصال…"
+        E.St.STOPPING -> "قطع…"; E.St.ERROR -> "خطا"; else -> "آماده" }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Public, null, tint = C.Cyan, modifier = Modifier.size(30.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("VB boks", fontSize = 18.sp, fontWeight = FontWeight.Black, color = C.Text)
+            Text(if (Core.ok) "هستهٔ واقعی Xray · ${Core.version}" else "هسته یافت نشد", fontSize = 10.sp, color = C.Mut)
+        }
+        IconButton(onClick = onSound) {
+            Icon(if (sound) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff, null, tint = if (sound) C.Cyan else C.Mut) }
+        Surface(shape = RoundedCornerShape(50), color = col.copy(alpha = .12f), border = BorderStroke(1.dp, col.copy(alpha = .45f))) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).background(col, CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Text(txt, fontSize = 11.sp, color = col, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+fun Nav(tab: Int, onTab: (Int) -> Unit) {
+    NavigationBar(containerColor = Color(0xE60A1226), contentColor = C.Mut) {
+        listOf(Triple("خانه", Icons.Rounded.Public, 0), Triple("سرورها", Icons.Rounded.SatelliteAlt, 1),
+            Triple("تنظیمات", Icons.Rounded.Settings, 2)).forEach { (l, ic, i) ->
+            NavigationBarItem(selected = tab == i, onClick = { onTab(i) }, icon = { Icon(ic, null) },
+                label = { Text(l, fontSize = 11.sp) },
+                colors = NavigationBarItemDefaults.colors(selectedIconColor = C.Cyan, selectedTextColor = C.Cyan,
+                    indicatorColor = C.Blue.copy(alpha = .18f), unselectedIconColor = C.Mut, unselectedTextColor = C.Mut))
+        }
+    }
+}
+
+@Composable
+fun Sky() {
+    val stars = remember { List(120) { floatArrayOf(Random.nextFloat(), Random.nextFloat(),
+        Random.nextFloat() * 1.4f + .4f, Random.nextFloat(), Random.nextInt(1, 4).toFloat()) } }
+    val inf = rememberInfiniteTransition(label = "sky")
+    val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "t")
+    val sh by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "s")
+    Canvas(Modifier.fillMaxSize()) {
+        drawCircle(Brush.radialGradient(listOf(C.Violet.copy(alpha = .14f), Color.Transparent),
+            center = Offset(size.width * .15f, size.height * .12f), radius = size.width * .7f),
+            size.width * .7f, Offset(size.width * .15f, size.height * .12f))
+        drawCircle(Brush.radialGradient(listOf(C.Cyan.copy(alpha = .09f), Color.Transparent),
+            center = Offset(size.width * .9f, size.height * .8f), radius = size.width * .8f),
+            size.width * .8f, Offset(size.width * .9f, size.height * .8f))
+        stars.forEach { s ->
+            val a = .2f + .8f * (0.5f + 0.5f * sin(2 * PI.toFloat() * (t * s[4] + s[3])))
+            drawCircle(Color(0xFFCFE4FF).copy(alpha = a * .8f), s[2], Offset(s[0] * size.width, s[1] * size.height))
+        }
+        if (sh < .1f) {
+            val p = sh / .1f
+            val f = Offset(size.width * .85f, size.height * .08f)
+            val to = Offset(size.width * .35f, size.height * .4f)
+            val h = f + (to - f) * p; val tl = f + (to - f) * max(0f, p - .18f)
+            drawLine(Brush.linearGradient(listOf(Color.Transparent, C.Cyan), start = tl, end = h), tl, h, 2f, Stroke.Cap.Round)
+        }
+    }
+}
+
+@Composable
+fun Globe(st: E.St, onTap: () -> Unit, mod: Modifier = Modifier) {
+    val inf = rememberInfiniteTransition(label = "g")
+    val orbit by inf.animateFloat(0f, 360f, infiniteRepeatable(
+        tween(if (st == E.St.CONNECTED) 5200 else 13000, easing = LinearEasing)), label = "o")
+    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(52000, easing = LinearEasing)), label = "s")
+    val pulse by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "p")
+    val glow = when (st) { E.St.CONNECTED -> C.Green; E.St.CONNECTING -> C.Amber; E.St.ERROR -> C.Red; else -> C.Blue }
+    Canvas(mod.aspectRatio(1f).pointerInput(Unit) { detectTapGestures { onTap() } }) {
+        val c = center; val r = size.minDimension * .26f
+        val rx = r * 1.8f; val ry = r * .78f; val tl = -18f * PI.toFloat() / 180f
+        fun pos(deg: Float): Offset {
+            val a = deg * PI.toFloat() / 180f
+            val x = rx * cos(a); val y = ry * sin(a)
+            return Offset(c.x + x * cos(tl) - y * sin(tl), c.y + x * sin(tl) + y * cos(tl))
+        }
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = .35f), Color.Transparent), center = c, radius = r * 2.3f), r * 2.3f, c)
+        withTransform({ rotate(-18f, c) }) {
+            drawOval(C.Cyan.copy(alpha = .28f), Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2),
+                style = Stroke(1.6f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9f, 9f))))
+        }
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF4E9BFF), Color(0xFF1B4FBF), Color(0xFF07173C)),
+            center = c - Offset(r * .35f, r * .4f), radius = r * 1.8f), r, c)
+        val clip = Path().apply { addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r)) }
+        clipPath(clip) {
+            withTransform({ rotate(spin, c) }) {
+                listOf(floatArrayOf(-.45f, -.3f, .55f, .34f), floatArrayOf(.28f, -.55f, .36f, .22f),
+                    floatArrayOf(.5f, .22f, .42f, .3f), floatArrayOf(-.15f, .55f, .5f, .26f),
+                    floatArrayOf(-.72f, .2f, .24f, .3f)).forEach { b ->
+                    drawOval(Color(0xFF2FAE6E).copy(alpha = .85f),
+                        Offset(c.x + b[0] * r - b[2] * r / 2, c.y + b[1] * r - b[3] * r / 2), Size(b[2] * r, b[3] * r))
+                }
+            }
+            withTransform({ rotate(-spin * 1.4f, c) }) {
+                listOf(0f, 130f, 250f).forEach { a ->
+                    drawArc(Color.White.copy(alpha = .12f), a, 55f, false,
+                        Offset(c.x - r * .8f, c.y - r * .8f), Size(r * 1.6f, r * 1.6f),
+                        style = Stroke(r * .13f, cap = Stroke.Cap.Round))
+                }
+            }
+            drawArc(Color(0xFF020610).copy(alpha = .35f), -90f, 180f, true, Offset(c.x - r, c.y - r), Size(r * 2, r * 2))
+        }
+        drawCircle(glow.copy(alpha = .85f), r, c, style = Stroke(2f))
+        if (st == E.St.CONNECTING) {
+            drawArc(C.Amber, orbit * 2, 90f, false, Offset(c.x - r * 1.15f, c.y - r * 1.15f),
+                Size(r * 2.3f, r * 2.3f), style = Stroke(3.5f, cap = Stroke.Cap.Round))
+            drawCircle(C.Amber.copy(alpha = (1 - pulse) * .45f), r * (1.1f + pulse * .5f), c, style = Stroke(2f))
+        } else drawCircle(Brush.sweepGradient(listOf(glow, C.Cyan, C.Violet, glow), c), r * 1.15f, c, style = Stroke(2.4f))
+        for (i in 1..10) { val p = pos(orbit - i * 4f); drawCircle(C.Cyan.copy(alpha = .35f * (1 - i / 11f)), 2.6f * (1 - i / 13f), p) }
+        if (st == E.St.CONNECTED) for (i in 0..4) {
+            val p = pos(orbit * 2.2f + i * 72f); drawCircle(C.Green, 3f, p)
+            drawLine(C.Green.copy(alpha = .35f), p, c, 1.1f)
+        }
+        val s = pos(orbit)
+        withTransform({ rotate(orbit + 40f, s) }) {
+            drawRoundRect(Color(0xFFEAF2FF), s - Offset(5f, 3.5f), Size(10f, 7f), CornerRadius(2f))
+            drawRect(C.Cyan, s - Offset(15f, 2f), Size(8f, 4f))
+            drawRect(C.Cyan, s + Offset(7f, -2f), Size(8f, 4f))
+            drawLine(C.Amber, s + Offset(0f, -3.5f), s + Offset(0f, -8f), 1.6f)
+        }
+        drawCircle(C.Cyan.copy(alpha = .5f), 9f, s, style = Stroke(1.3f))
+    }
+}
+
+@Composable
+fun Home(vm: VM, cs: List<Cfg>, sel: String?, st: E.St, connect: () -> Unit,
+         paste: () -> Unit, qr: () -> Unit, file: () -> Unit) {
+    val c = cs.find { it.id == sel }
+    val up by E.up.collectAsState(); val dn by E.down.collectAsState()
+    val ur by E.upR.collectAsState(); val dr by E.downR.collectAsState()
+    val since by E.since.collectAsState(); val err by E.err.collectAsState()
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(st) { while (st == E.St.CONNECTED && isActive) { now = System.currentTimeMillis(); delay(1000) } }
+    val txt = when (st) { E.St.CONNECTED -> "متصل ✓"; E.St.CONNECTING -> "در حال اتصال…"
+        E.St.STOPPING -> "در حال قطع…"; E.St.ERROR -> "اتصال ناموفق"; else -> "آماده اتصال" }
+    val sub = when (st) { E.St.CONNECTED -> "تونل امن برقرار است"; E.St.CONNECTING -> "Handshake با سرور"
+        E.St.STOPPING -> "بستن تونل"; E.St.ERROR -> err; else -> "روی کرهٔ زمین بزن" }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Globe(st, connect, Modifier.size(300.dp))
+        Text(txt, fontSize = 22.sp, fontWeight = FontWeight.Black, color = C.Text)
+        Text(sub, fontSize = 12.sp, color = C.Mut, textAlign = TextAlign.Center)
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .05f),
+            border = BorderStroke(1.dp, C.Line), onClick = { vm.tab.value = 1 }, modifier = Modifier.fillMaxWidth()) {
+            if (c == null) {
+                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Add, null, tint = C.Cyan); Spacer(Modifier.width(8.dp))
+                    Text("اول یک کانفیگ اضافه کن", color = C.Mut, fontSize = 13.sp)
+                }
+            } else Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                PBadge(c.type); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(c.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = C.Text, maxLines = 1)
+                    Text("${c.p.address}:${c.p.port}", fontSize = 10.sp, color = C.Mut, fontFamily = FontFamily.Monospace, maxLines = 1)
+                }
+                Lat(c.ms) { vm.test(c.id) }
+                Icon(Icons.Rounded.SwapHoriz, null, tint = C.Mut, modifier = Modifier.size(20.dp))
+            }
+        }
+        if (st == E.St.CONNECTED) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Stat(Icons.Rounded.Timer, clock(now - since), "مدت", C.Cyan, Modifier.weight(1f))
+                Stat(Icons.Rounded.ArrowDownward, bytes(dn), "دانلود", C.Green, Modifier.weight(1f))
+                Stat(Icons.Rounded.ArrowUpward, bytes(up), "آپلود", C.Pink, Modifier.weight(1f))
+            }
+            Text("↓ ${bytes(dr)}/s   ↑ ${bytes(ur)}/s", fontSize = 11.sp, color = C.Mut, fontFamily = FontFamily.Monospace)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Quick(Icons.Rounded.ContentPaste, "کلیپ‌بورد", C.Blue, Modifier.weight(1f), paste)
+            Quick(Icons.Rounded.QrCodeScanner, "اسکن QR", C.Violet, Modifier.weight(1f), qr)
+            Quick(Icons.Rounded.UploadFile, "فایل", C.Cyan, Modifier.weight(1f), file)
+        }
+        val recent = cs.sortedByDescending { it.used }.take(3)
+        if (recent.isNotEmpty()) Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .04f),
+            border = BorderStroke(1.dp, C.Line), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("اخیر", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Mut)
+                Spacer(Modifier.height(6.dp))
+                recent.forEach { r ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PBadge(r.type); Spacer(Modifier.width(8.dp))
+                        Text(r.name, fontSize = 12.sp, color = C.Text, maxLines = 1, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { vm.select(r.id); connect() }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Rounded.PlayArrow, null, tint = C.Green, modifier = Modifier.size(20.dp)) }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+// == p6 ==
+@Composable
+fun Stat(ic: androidx.compose.ui.graphics.vector.ImageVector, v: String, l: String, col: Color, m: Modifier) {
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = .05f),
+        border = BorderStroke(1.dp, C.Line), modifier = m) {
+        Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(ic, null, tint = col, modifier = Modifier.size(17.dp))
+            Text(v, fontSize = 14.sp, fontWeight = FontWeight.Black, color = C.Text, fontFamily = FontFamily.Monospace)
+            Text(l, fontSize = 10.sp, color = C.Mut)
+        }
+    }
+}
+
+@Composable
+fun Quick(ic: androidx.compose.ui.graphics.vector.ImageVector, l: String, col: Color, m: Modifier, onClick: () -> Unit) {
+    Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .05f),
+        border = BorderStroke(1.dp, C.Line), onClick = onClick, modifier = m) {
+        Column(Modifier.padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(ic, null, tint = col, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(l, fontSize = 11.sp, color = C.Text, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun PBadge(t: String) {
+    val col = pcol(t)
+    Surface(shape = RoundedCornerShape(10.dp), color = col.copy(alpha = .16f), border = BorderStroke(1.dp, col.copy(alpha = .4f))) {
+        Text(ptag(t), fontSize = 9.sp, fontWeight = FontWeight.Black, color = col,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
+    }
+}
+
+@Composable
+fun Lat(ms: Long, onClick: () -> Unit) {
+    val col = when { ms == -3L -> C.Amber; ms == -2L -> C.Red; ms < 0 -> C.Mut
+        ms < 300 -> C.Green; ms < 700 -> C.Amber; else -> C.Red }
+    val txt = when { ms == -3L -> "…"; ms == -2L -> "تایم‌اوت"; ms < 0 -> "تست"; else -> "${ms}ms" }
+    Surface(shape = RoundedCornerShape(9.dp), color = col.copy(alpha = .1f),
+        border = BorderStroke(1.dp, col.copy(alpha = .35f)), onClick = onClick) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (ms == -3L) CircularProgressIndicator(Modifier.size(10.dp), color = C.Amber, strokeWidth = 1.5.dp)
+            else Icon(Icons.Rounded.Bolt, null, tint = col, modifier = Modifier.size(11.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(txt, fontSize = 10.sp, color = col, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+@Composable
+fun Servers(vm: VM, cs: List<Cfg>, sel: String?, onAdd: () -> Unit, onDet: (Cfg) -> Unit,
+            onCopy: (Cfg) -> Unit, onQr: (Cfg) -> Unit, onDel: (Cfg) -> Unit) {
+    val q by vm.query.collectAsState(); val f by vm.filter.collectAsState(); val s by vm.sort.collectAsState()
+    val list = vm.visible()
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("سرورها", fontSize = 17.sp, fontWeight = FontWeight.Black, color = C.Text, modifier = Modifier.weight(1f))
+            Text("${list.size}", fontSize = 12.sp, color = C.Mut)
+            IconButton(onClick = { vm.testAll() }) { Icon(Icons.Rounded.NetworkCheck, null, tint = C.Cyan) }
+            var sm by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { sm = true }) { Icon(Icons.Rounded.Sort, null, tint = C.Mut) }
+                DropdownMenu(expanded = sm, onDismissRequest = { sm = false }, modifier = Modifier.background(C.Surf)) {
+                    listOf("دستی", "جدیدترین", "نام", "تأخیر").forEachIndexed { i, t ->
+                        DropdownMenuItem(text = { Text(t, color = if (s == i) C.Cyan else C.Text) },
+                            onClick = { vm.sort.value = i; sm = false }) }
+                }
+            }
+        }
+        OutlinedTextField(value = q, onValueChange = { vm.query.value = it }, singleLine = true,
+            placeholder = { Text("جستجو: نام، آدرس…", color = C.Mut, fontSize = 12.sp) },
+            leadingIcon = { Icon(Icons.Rounded.Search, null, tint = C.Mut) },
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Cyan, unfocusedBorderColor = C.Line,
+                focusedTextColor = C.Text, unfocusedTextColor = C.Text, cursorColor = C.Cyan,
+                focusedContainerColor = Color.White.copy(.03f), unfocusedContainerColor = Color.White.copy(.03f)))
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("all" to "همه", "vless" to "VLESS", "vmess" to "VMess", "trojan" to "Trojan", "json" to "JSON").forEach { (k, l) ->
+                FilterChip(selected = f == k, onClick = { vm.filter.value = k }, label = { Text(l, fontSize = 11.sp) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = C.Blue.copy(.25f),
+                        selectedLabelColor = C.Cyan, labelColor = C.Mut, containerColor = Color.White.copy(.04f)))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (list.isEmpty()) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center) {
+                Icon(Icons.Rounded.SatelliteAlt, null, tint = C.Line, modifier = Modifier.size(56.dp))
+                Spacer(Modifier.height(10.dp))
+                Text("هنوز کانفیگی نیست", color = C.Text, fontWeight = FontWeight.Bold)
+                Text("از کلیپ‌بورد، QR یا فایل اضافه کن", color = C.Mut, fontSize = 12.sp)
+                Spacer(Modifier.height(14.dp))
+                Grad("＋ افزودن کانفیگ", true, onAdd, Modifier.fillMaxWidth(.7f))
+            } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 90.dp)) {
+                items(list, key = { it.id }) { c ->
+                    SrvCard(c, c.id == sel, { vm.select(c.id) }, { vm.fav(c.id) }, { vm.test(c.id) },
+                        { onDet(c) }, { onCopy(c) }, { onQr(c) }, { onDel(c) })
+                }
+            }
+            FloatingActionButton(onClick = onAdd, containerColor = C.Blue, contentColor = Color.White,
+                shape = RoundedCornerShape(18.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
+                Icon(Icons.Rounded.Add, null) }
+        }
+    }
+}
+
+@Composable
+fun SrvCard(c: Cfg, sel: Boolean, onSel: () -> Unit, onFav: () -> Unit, onTest: () -> Unit,
+            onDet: () -> Unit, onCopy: () -> Unit, onQr: () -> Unit, onDel: () -> Unit) {
+    Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .045f),
+        border = BorderStroke(1.dp, if (sel) C.Cyan.copy(.6f) else C.Line), onClick = onSel,
+        modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+            PBadge(c.type); Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(c.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = C.Text,
+                        maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    if (c.fav) Icon(Icons.Rounded.Star, null, tint = C.Amber, modifier = Modifier.size(13.dp))
+                }
+                Text("${c.p.address}:${c.p.port} · ${c.p.security.uppercase()}", fontSize = 10.sp,
+                    color = C.Mut, fontFamily = FontFamily.Monospace, maxLines = 1)
+            }
+            Lat(c.ms, onTest)
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(30.dp)) {
+                    Icon(Icons.Rounded.MoreVert, null, tint = C.Mut, modifier = Modifier.size(18.dp)) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(C.Surf)) {
+                    DropdownMenuItem(text = { Text("جزئیات", color = C.Text) },
+                        leadingIcon = { Icon(Icons.Rounded.Info, null, tint = C.Cyan) }, onClick = { menu = false; onDet() })
+                    DropdownMenuItem(text = { Text(if (c.fav) "برداشتن ستاره" else "ستاره‌دار", color = C.Text) },
+                        leadingIcon = { Icon(Icons.Rounded.Star, null, tint = C.Amber) }, onClick = { menu = false; onFav() })
+                    DropdownMenuItem(text = { Text("کپی لینک", color = C.Text) },
+                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, null, tint = C.Mut) }, onClick = { menu = false; onCopy() })
+                    DropdownMenuItem(text = { Text("نمایش QR", color = C.Text) },
+                        leadingIcon = { Icon(Icons.Rounded.QrCode, null, tint = C.Violet) }, onClick = { menu = false; onQr() })
+                    DropdownMenuItem(text = { Text("حذف", color = C.Red) },
+                        leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = C.Red) }, onClick = { menu = false; onDel() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Grad(l: String, en: Boolean, onClick: () -> Unit, m: Modifier = Modifier) {
+    Button(onClick = onClick, enabled = en, shape = RoundedCornerShape(15.dp),
+        modifier = m.height(50.dp).background(if (en) Brush.horizontalGradient(listOf(C.Blue, C.Violet, C.Cyan))
+            else Brush.horizontalGradient(listOf(C.Line, C.Line)), RoundedCornerShape(15.dp)),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White,
+            disabledContainerColor = Color.Transparent, disabledContentColor = C.Mut)) {
+        Text(l, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+}
+// == p7 ==
+@Composable
+fun AddSheet(vm: VM, pre: String, qr: () -> Unit, file: () -> Unit, paste: () -> String?, close: () -> Unit) {
+    var text by remember { mutableStateOf(pre) }
+    var name by remember { mutableStateOf("") }
+    val parsed = remember(text) { P.many(text) }
+    ModalBottomSheet(onDismissRequest = close, containerColor = C.Surf,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 26.dp).verticalScroll(rememberScrollState())) {
+            Text("افزودن کانفیگ", fontSize = 17.sp, fontWeight = FontWeight.Black, color = C.Text)
+            Text("VLESS · VMess · Trojan · JSON — هر خط یک لینک", fontSize = 11.sp, color = C.Mut)
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true,
+                label = { Text("نام دلخواه (اختیاری)", fontSize = 12.sp) }, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(13.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Cyan, unfocusedBorderColor = C.Line,
+                    focusedTextColor = C.Text, unfocusedTextColor = C.Text, cursorColor = C.Cyan))
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 4,
+                label = { Text("vless:// … | vmess:// … | trojan:// … | {json}", fontSize = 11.sp) },
+                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp),
+                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Cyan, unfocusedBorderColor = C.Line,
+                    focusedTextColor = C.Text, unfocusedTextColor = C.Text, cursorColor = C.Cyan))
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Triple("چسباندن", Icons.Rounded.ContentPaste, C.Blue),
+                    Triple("QR", Icons.Rounded.QrCodeScanner, C.Violet),
+                    Triple("فایل", Icons.Rounded.UploadFile, C.Cyan)).forEach { (l, ic, col) ->
+                    Surface(shape = RoundedCornerShape(12.dp), color = col.copy(.1f),
+                        border = BorderStroke(1.dp, col.copy(.35f)), modifier = Modifier.weight(1f),
+                        onClick = { when (l) { "چسباندن" -> paste()?.let { text = it }; "QR" -> qr(); else -> file() } }) {
+                        Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(ic, null, tint = col, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp)); Text(l, fontSize = 11.sp, color = C.Text)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (text.isNotBlank()) {
+                Surface(shape = RoundedCornerShape(13.dp),
+                    color = (if (parsed.isEmpty()) C.Red else C.Green).copy(.08f),
+                    border = BorderStroke(1.dp, (if (parsed.isEmpty()) C.Red else C.Green).copy(.35f)),
+                    modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(11.dp)) {
+                        if (parsed.isEmpty()) Text("کانفیگ معتبری شناسایی نشد", color = C.Red, fontSize = 12.sp)
+                        else parsed.take(4).forEach { c ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PBadge(c.type); Spacer(Modifier.width(7.dp))
+                                Text(c.name, fontSize = 12.sp, color = C.Text, maxLines = 1, modifier = Modifier.weight(1f))
+                            }
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        if (parsed.size > 4) Text("و ${parsed.size - 4} مورد دیگر…", fontSize = 11.sp, color = C.Mut)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            Grad(if (parsed.size > 1) "افزودن ${parsed.size} کانفیگ" else "ذخیره کانفیگ", parsed.isNotEmpty(), {
+                val n = vm.import(text)
+                if (n == 1 && name.isNotBlank()) vm.configs.value.firstOrNull()?.let {
+                    vm.up(it.copy(name = name.trim())); vm.save() }
+                if (n > 0) close()
+            }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+fun Detail(c: Cfg, pf: Prefs, copy: () -> Unit, qr: () -> Unit, share: () -> Unit, close: () -> Unit) {
+    val p = c.p
+    AlertDialog(onDismissRequest = close, containerColor = C.Surf, titleContentColor = C.Text, textContentColor = C.Mut,
+        title = { Row(verticalAlignment = Alignment.CenterVertically) { PBadge(c.type); Spacer(Modifier.width(8.dp))
+            Text(c.name, fontSize = 15.sp, maxLines = 1) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            listOf("آدرس" to p.address, "پورت" to p.port.toString(), "شبکه" to p.network.uppercase(),
+                "امنیت" to p.security.uppercase(), "SNI" to p.sni, "Flow" to p.flow, "Path" to p.path,
+                "Host" to p.host, "Fingerprint" to p.fp, "Public Key" to p.pbk, "Short ID" to p.sid)
+                .filter { it.second.isNotEmpty() }.forEach { (k, v) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(k, fontSize = 11.sp, color = C.Mut, modifier = Modifier.width(90.dp))
+                        Text(v, fontSize = 11.sp, color = C.Text, fontFamily = FontFamily.Monospace)
+                    }
+                }
+        } },
+        confirmButton = { Row {
+            TextButton(onClick = copy) { Text("کپی", color = C.Cyan) }
+            TextButton(onClick = qr) { Text("QR", color = C.Violet) }
+            TextButton(onClick = share) { Text("Xray JSON", color = C.Green) } } },
+        dismissButton = { TextButton(onClick = close) { Text("بستن", color = C.Mut) } })
+}
+
+@Composable
+fun QrDlg(c: Cfg, copy: () -> Unit, close: () -> Unit) {
+    val b = remember(c.raw) { qrBmp(c.raw) }
+    AlertDialog(onDismissRequest = close, containerColor = C.Surf, titleContentColor = C.Text, textContentColor = C.Mut,
+        title = { Text(c.name, fontSize = 14.sp, maxLines = 1) },
+        text = { Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (b != null) Image(b.asImageBitmap(), null, Modifier.size(240.dp)
+                .background(Color.White, RoundedCornerShape(14.dp)).padding(10.dp))
+            else Text("لینک برای QR طولانی است", color = C.Red, fontSize = 12.sp) } },
+        confirmButton = { TextButton(onClick = copy) { Text("کپی لینک", color = C.Cyan) } },
+        dismissButton = { TextButton(onClick = close) { Text("بستن", color = C.Mut) } })
+}
+
+@Composable
+fun LogDlg(close: () -> Unit) {
+    val logs by E.logs.collectAsState()
+    AlertDialog(onDismissRequest = close, containerColor = C.Surf, titleContentColor = C.Text, textContentColor = C.Mut,
+        title = { Text("گزارش هسته", fontSize = 15.sp) },
+        text = { LazyColumn(Modifier.heightIn(max = 320.dp)) {
+            items(logs) { l -> Text(l, fontSize = 10.sp, color = C.Mut, fontFamily = FontFamily.Monospace) } } },
+        confirmButton = { TextButton(onClick = close) { Text("بستن", color = C.Cyan) } })
+}
+
+@Composable
+fun Toggle(t: String, s: String, v: Boolean, on: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(t, fontSize = 13.sp, color = C.Text, fontWeight = FontWeight.Bold)
+            if (s.isNotEmpty()) Text(s, fontSize = 10.sp, color = C.Mut)
+        }
+        Switch(checked = v, onCheckedChange = on, colors = SwitchDefaults.colors(checkedTrackColor = C.Blue,
+            checkedThumbColor = Color.White, uncheckedTrackColor = C.Line, uncheckedThumbColor = C.Mut))
+    }
+}
+
+@Composable
+fun Settings(vm: VM, pf: Prefs, export: () -> Unit, file: () -> Unit, logs: () -> Unit, clear: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(.05f),
+            border = BorderStroke(1.dp, C.Line), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Memory, null, tint = C.Cyan); Spacer(Modifier.width(8.dp))
+                    Text("هستهٔ اتصال", fontWeight = FontWeight.Black, color = C.Text, modifier = Modifier.weight(1f))
+                    Surface(shape = RoundedCornerShape(8.dp), color = (if (Core.ok) C.Green else C.Amber).copy(.12f)) {
+                        Text(if (Core.ok) "واقعی ✓" else "غایب", fontSize = 10.sp,
+                            color = if (Core.ok) C.Green else C.Amber, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                    }
+                }
+                Text(Core.version, fontSize = 11.sp, color = C.Mut, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.height(6.dp))
+                Toggle("Mux", "با Reality/Vision اعمال نمی‌شود", pf.mux) { vm.setPrefs(pf.copy(mux = it)) }
+                Toggle("Sniffing", "تشخیص دامنه از HTTP/TLS/QUIC", pf.sniff) { vm.setPrefs(pf.copy(sniff = it)) }
+                Toggle("گواهی نامعتبر", "allowInsecure — فقط در صورت نیاز", pf.insecure) { vm.setPrefs(pf.copy(insecure = it)) }
+                Toggle("صدا", "صدای رویدادها", pf.sound) { vm.setPrefs(pf.copy(sound = it)) }
+                Spacer(Modifier.height(6.dp))
+                Text("DNS تونل", fontSize = 12.sp, color = C.Text, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("1.1.1.1" to "Cloudflare", "8.8.8.8" to "Google", "9.9.9.9" to "Quad9", "system" to "سیستم").forEach { (k, l) ->
+                        FilterChip(selected = pf.dns == k, onClick = { vm.setPrefs(pf.copy(dns = k)) },
+                            label = { Text(l, fontSize = 10.sp) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = C.Blue.copy(.25f),
+                                selectedLabelColor = C.Cyan, labelColor = C.Mut, containerColor = Color.White.copy(.04f)))
+                    }
+                }
+            }
+        }
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(.05f),
+            border = BorderStroke(1.dp, C.Line), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("داده‌ها", fontWeight = FontWeight.Black, color = C.Text)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Grad("ذخیره پشتیبان", true, export, Modifier.weight(1f))
+                    Surface(shape = RoundedCornerShape(15.dp), color = C.Violet.copy(.15f),
+                        border = BorderStroke(1.dp, C.Violet.copy(.4f)), onClick = file,
+                        modifier = Modifier.weight(1f).height(50.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("بازیابی فایل", color = C.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = logs, modifier = Modifier.weight(1f)) { Text("گزارش هسته", color = C.Cyan) }
+                    TextButton(onClick = clear, modifier = Modifier.weight(1f)) { Text("پاک کردن همه", color = C.Red) }
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Rounded.Public, null, tint = C.Line, modifier = Modifier.size(34.dp))
+            Text("VB boks · نسخه ۱٫۰", fontSize = 12.sp, color = C.Mut)
+            Text("کرهٔ زمین، ماهواره و یک تونل امن", fontSize = 10.sp, color = C.Mut.copy(.7f))
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+KOT
